@@ -57,6 +57,19 @@ no PC, no reinstalling the game.
   </tr>
 </table>
 
+### Enhanced Features (v2.4.1)
+
+<table>
+  <tr>
+    <td align="center"><img src="Launcher/docs/images/v2.4.1/mod-health.jpg" width="220" alt="Mod health & conflict dialog with Auto-Fix and Safe Mode"><br><sub>Mod Health &amp; Safe Mode</sub></td>
+    <td align="center"><img src="Launcher/docs/images/v2.4.1/mod-updates.jpg" width="220" alt="Mod update checker dialog with direct download link"><br><sub>Mod Update Checker</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="Launcher/docs/images/v2.4.1/smapi-files.jpg" width="220" alt="SMAPI Files exposed via Android DocumentsProvider"><br><sub>SMAPI Files (DocumentsProvider)</sub></td>
+    <td align="center"><img src="Launcher/docs/images/v2.4.1/settings-enhanced.jpg" width="220" alt="Thai Settings with Language, Backup All Saves, and Classic Mode"><br><sub>Thai UI · Backup · Classic Mode</sub></td>
+  </tr>
+</table>
+
 ## Features
 
 | | Feature | What it does |
