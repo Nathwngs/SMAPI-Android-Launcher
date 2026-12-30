@@ -43,7 +43,7 @@ internal sealed class SettingsPage : LinearLayout
             ViewGroup.LayoutParams.MatchParent,
             ViewGroup.LayoutParams.MatchParent);
 
-        AddView(new PageHeader(context, LauncherLanguage.T("Settings", "ตั้งค่า")), new LayoutParams(
+        AddView(new PageHeader(context, "Settings"), new LayoutParams(
             ViewGroup.LayoutParams.MatchParent,
             ViewGroup.LayoutParams.WrapContent));
 
@@ -58,55 +58,55 @@ internal sealed class SettingsPage : LinearLayout
         AddView(scroll, new LayoutParams(
             ViewGroup.LayoutParams.MatchParent, 0, 1f));
 
-        body.AddView(CreateSelectField(context, LauncherLanguage.T("Language", "ภาษา"),
-            [LauncherLanguage.T("Auto (System)", "อัตโนมัติ (ตามเครื่อง)"), "English", "ไทย"],
+        body.AddView(CreateSelectField(context, "Language",
+            ["Auto (System)", "English", "ไทย"],
             LauncherLanguage.CurrentMode,
             index => ApplyLanguage(context, index)),
             new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
             { TopMargin = UI.Dp(context, 8) });
 
-        body.AddView(CreateSelectField(context, LauncherLanguage.T("Theme", "ธีม"),
+        body.AddView(CreateSelectField(context, "Theme",
             ["Dark", "Christmas"],
             LauncherTheme.CurrentName == LauncherTheme.ChristmasName ? 1 : 0,
             index => ApplyTheme(context, index == 1 ? LauncherTheme.ChristmasName : LauncherTheme.DarkName)),
             new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
             { TopMargin = UI.Dp(context, 8) });
 
-        body.AddView(CreateSelectField(context, LauncherLanguage.T("Screen Orientation", "ทิศทางหน้าจอ"),
+        body.AddView(CreateSelectField(context, "Screen Orientation",
             ["Auto", "Portrait", "Landscape"],
             LauncherOrientation.Current,
             index => ApplyOrientation(context, index)),
             new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
             { TopMargin = UI.Dp(context, 8) });
 
-        body.AddView(CreateActionField(context, LauncherLanguage.T("SMAPI Files", "โฟลเดอร์ไฟล์ SMAPI"),
-            LauncherLanguage.T("Browse Folder", "เปิดดูโฟลเดอร์"),
+        body.AddView(CreateActionField(context, "SMAPI Files",
+            "Browse Folder",
             () => FileTool.OpenAppFiles(FileTool.ExternalFilesDir)),
             new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
             { TopMargin = UI.Dp(context, 8) });
 
-        body.AddView(CreateActionField(context, LauncherLanguage.T("SMAPI Files Shortcut", "ทางลัดโฟลเดอร์ SMAPI"),
-            LauncherLanguage.T("Add to Home Screen", "เพิ่มลงหน้าจอหลัก"),
+        body.AddView(CreateActionField(context, "SMAPI Files Shortcut",
+            "Add to Home Screen",
             () => ShortcutTool.RequestFilesShortcut(context)),
             new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
             { TopMargin = UI.Dp(context, 8) });
 
-        body.AddView(CreateActionField(context, LauncherLanguage.T("Backup All Saves", "สำรองเซฟทั้งหมด"),
-            LauncherLanguage.T("Export .zip", "ส่งออก .zip"),
+        body.AddView(CreateActionField(context, "Backup All Saves",
+            "Export .zip",
             () => SaveManagerTool.ExportAllSaves()),
             new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
             { TopMargin = UI.Dp(context, 8) });
 
         body.AddView(CreateToggleField(context,
-            LauncherLanguage.T("Classic Mode (Disable Extra Analyzers)", "โหมดดั้งเดิม (ปิดตัววิเคราะห์เสริม)"),
+            "Classic Mode (Disable Extra Analyzers)",
             out var classicToggle),
             new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
             { TopMargin = UI.Dp(context, 8) });
         classicToggle.Checked = LauncherClassicMode.IsEnabled;
         classicToggle.CheckedChange += (s, e) => ApplyClassicMode(context, e.IsChecked);
 
-        body.AddView(CreateActionField(context, LauncherLanguage.T("Play Game Shortcut", "ทางลัดเข้าเกม"),
-            LauncherLanguage.T("Add to Home Screen", "เพิ่มลงหน้าจอหลัก"),
+        body.AddView(CreateActionField(context, "Play Game Shortcut",
+            "Add to Home Screen",
             () => ShortcutTool.RequestPlayGameShortcut(context)),
             new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
             { TopMargin = UI.Dp(context, 8) });
