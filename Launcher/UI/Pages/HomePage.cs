@@ -107,6 +107,9 @@ public class HomePage : LinearLayout
 
     void CheckLastProcessCrash()
     {
+        if (LauncherClassicMode.IsEnabled)
+            return;
+
         Task.Run(() =>
         {
             var crash = ProcessExitTool.GetLatestCrash();

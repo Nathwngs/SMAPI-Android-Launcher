@@ -91,6 +91,7 @@ internal sealed class ModManagerPage : LinearLayout
         // ===== Header (ใช้ PageHeader ร่วมกับ HomePage เพื่อให้ title ตรงกัน) =====
         var pageHeader = new PageHeader(context, "Mods");
         _updateCheckButton = CreateUpdateCheckButton(context);
+        _updateCheckButton.Visibility = LauncherClassicMode.IsEnabled ? ViewStates.Gone : ViewStates.Visible;
         _installButton = CreateInstallButton(context);
         _sortButton = CreateSortButton(context);
         pageHeader.Actions.AddView(_updateCheckButton);
@@ -793,7 +794,7 @@ internal sealed class ModManagerPage : LinearLayout
     void RunHealthAnalysis()
     {
         int token = ++_analysisToken;
-        if (_mods.Count == 0 || _noModsEnabled)
+        if (_mods.Count == 0 || _noModsEnabled || LauncherClassicMode.IsEnabled)
         {
             _healthReport = null;
             _healthBanner.Visibility = ViewStates.Gone;

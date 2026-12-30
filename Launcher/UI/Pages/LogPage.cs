@@ -355,7 +355,8 @@ internal sealed class LogPage : LinearLayout
         {
             var lines = new List<LogEntry>();
             var diagnoses = new List<LogDiagnosis>();
-            ProcessCrashSummary crash = ProcessExitTool.GetLatestCrash();
+            bool classic = LauncherClassicMode.IsEnabled;
+            ProcessCrashSummary crash = classic ? null : ProcessExitTool.GetLatestCrash();
             string meta;
             string emptyDetail = "";
             bool missing = File.Exists(path) is false;
@@ -370,7 +371,8 @@ internal sealed class LogPage : LinearLayout
                 try
                 {
                     string[] rawLines = File.ReadAllLines(path);
-                    diagnoses = LogErrorExplainer.Analyze(rawLines);
+                    if (!classic)
+                        diagnoses = LogErrorExplainer.Analyze(rawLines);
                     int start = Math.Max(0, rawLines.Length - MaxLines);
                     for (int i = start; i < rawLines.Length; i++)
                     {

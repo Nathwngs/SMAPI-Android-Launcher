@@ -338,6 +338,82 @@ internal static class SaveManagerTool
             "Exported {0}", save.Name + ".zip")));
     }
 
+    /// <summary>สำรองเซฟทั้งหมดออกเป็น .zip เดียวผ่าน SAF (อยู่นอก Android/data ลบแอปแล้วไม่หาย และ Import กลับได้ทั้งตัวนี้และต้นฉบับ)</summary>
+    public static async void ExportAllSaves()
+    {
+        try
+        {
+            var saves = ListSaves();
+            if (saves.Count == 0)
+            {
+                ToastNotifyTool.Notify(LauncherLanguage.T(
+                    "No saves found to back up.",
+                    "ไม่พบไฟล์เซฟสำหรับสำรอง"));
+                return;
+            }
+
+            string defaultName = $"SMAPI-Saves-Backup-{DateTime.Now:yyyyMMdd-HHmm}.zip";
+            var uri = await FilePickerTool.PickExportFile(defaultName);
+            if (uri is null)
+                return;
+
+            TaskTool.Run(LauncherActivity.Instance, () =>
+            {
+                ExportAllSavesInternal(saves, uri, defaultName);
+                return Task.CompletedTask;
+            });
+        }
+        catch (Exception ex)
+        {
+            ErrorDialogTool.Show(ex);
+        }
+    }
+
+    static void ExportAllSavesInternal(List<SaveGameInfo> saves, Android.Net.Uri uri, string fileName)
+    {
+        TaskTool.SetTitle(LauncherLanguage.T("Backing Up All Saves", "กำลังสำรองเซฟทั้งหมด"));
+        TaskTool.NewLine(LauncherLanguage.T(
+            $"Collecting files from {saves.Count} save(s)...",
+            $"กำลังรวบรวมไฟล์จาก {saves.Count} เซฟ..."));
+
+        var entries = new List<(string EntryName, string FilePath)>();
+        foreach (var save in saves)
+        {
+            if (!Directory.Exists(save.DirectoryPath))
+                continue;
+            foreach (var file in Directory.GetFiles(save.DirectoryPath, "*", SearchOption.AllDirectories))
+            {
+                string rel = Path.GetRelativePath(save.DirectoryPath, file).Replace('\\', '/');
+                entries.Add((save.Name + "/" + rel, file));
+            }
+        }
+
+        if (entries.Count == 0)
+            throw new InvalidDataException("No save files found");
+
+        using var output = Application.Context.ContentResolver.OpenOutputStream(uri);
+        if (output is null)
+            throw new IOException("Cannot open export destination");
+
+        using var zip = new ZipArchive(output, ZipArchiveMode.Create, true);
+        for (int i = 0; i < entries.Count; i++)
+        {
+            var entry = zip.CreateEntry(entries[i].EntryName, CompressionLevel.Optimal);
+            using (var entryStream = entry.Open())
+            using (var input = File.OpenRead(entries[i].FilePath))
+                input.CopyTo(entryStream);
+
+            TaskTool.SetProgress((i + 1) * 100 / entries.Count);
+        }
+
+        TaskTool.NewLine(LauncherLanguage.T(
+            $"Done: {saves.Count} save(s), {entries.Count} file(s)",
+            $"เสร็จแล้ว: {saves.Count} เซฟ ({entries.Count} ไฟล์)"));
+        TaskTool.RunMainThread(() => ToastNotifyTool.Notify(LauncherLanguage.T(
+            $"Backed up {saves.Count} save(s) to {fileName}",
+            $"สำรอง {saves.Count} เซฟไปที่ {fileName} แล้ว")));
+    }
+
     public static void RemoveEmergencySaveFile()
     {
         FileTool.Delete(Path.Combine(GetSavesDir(), EmergencySaveFileName));

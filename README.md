@@ -71,7 +71,8 @@ no PC, no reinstalling the game.
 | 🗂️ | **JSON editor** | Lists every `.json` in a mod off the UI thread and edits them as a form or raw JSON, then saves back to the same file. |
 | 📜 | **Log viewer** | Severity chips (INFO / DEBUG / TRACE / WARN / ERROR), paged view, error diagnosis banner, and tap a mod name in the log to jump straight to its card in Mods. |
 | 📤 | **Share log** | Uploads the SMAPI log to [smapi.io/log](https://smapi.io/log) and copies a Discord-ready report (link + versions) to the clipboard; unchanged logs reuse the cached link. |
-| 💾 | **Save manager** | Lists each farm with its farm type, in-game date and season, gold and play time. Import `.zip` / `.rar` / `.7z` saves and export any save to `.zip`. |
+| 💾 | **Save manager** | Lists each farm with its farm type, in-game date and season, gold and play time. Import `.zip` / `.rar` / `.7z` saves, export any save to `.zip`, or **Backup All Saves** to a single `.zip` from Settings before uninstalling/switching builds. |
+| ↩️ | **Classic mode** | One toggle in Settings disables all extra pre-launch analyzers, update badges, and crash banners so the launcher behaves like the stock upstream UI without uninstalling. |
 | ⬇️ | **SMAPI manager** | Check, download and Install / Reinstall / Uninstall SMAPI without touching your game. The zip is validated by content (Android SMAPI build, 4.5.2.3+) and your `settings.json` is kept when updating. |
 | 🔄 | **Launcher updates** | Built-in checker shows the latest launcher release and opens the download page when an update is available. |
 | ⚙️ | **SMAPI settings** | Toggle **Disable All Mods** (NoMods), **ADB Integration**, **Skip Intro** and **Rewrite Cache** directly from Settings, with an unavailable notice if `settings.json` is missing. |

@@ -90,6 +90,20 @@ internal sealed class SettingsPage : LinearLayout
             new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
             { TopMargin = UI.Dp(context, 8) });
 
+        body.AddView(CreateActionField(context, LauncherLanguage.T("Backup All Saves", "สำรองเซฟทั้งหมด"),
+            LauncherLanguage.T("Export .zip", "ส่งออก .zip"),
+            () => SaveManagerTool.ExportAllSaves()),
+            new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
+            { TopMargin = UI.Dp(context, 8) });
+
+        body.AddView(CreateToggleField(context,
+            LauncherLanguage.T("Classic Mode (Disable Extra Analyzers)", "โหมดดั้งเดิม (ปิดตัววิเคราะห์เสริม)"),
+            out var classicToggle),
+            new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
+            { TopMargin = UI.Dp(context, 8) });
+        classicToggle.Checked = LauncherClassicMode.IsEnabled;
+        classicToggle.CheckedChange += (s, e) => ApplyClassicMode(context, e.IsChecked);
+
         body.AddView(CreateActionField(context, LauncherLanguage.T("Play Game Shortcut", "ทางลัดเข้าเกม"),
             LauncherLanguage.T("Add to Home Screen", "เพิ่มลงหน้าจอหลัก"),
             () => ShortcutTool.RequestPlayGameShortcut(context)),
@@ -448,6 +462,16 @@ internal sealed class SettingsPage : LinearLayout
         background.SetColor(LauncherTheme.Parse(LauncherTheme.CardBackgroundHex));
         background.SetStroke(UI.Dp(context, 1), LauncherTheme.Parse(LauncherTheme.DividerHex));
         return background;
+    }
+
+    static void ApplyClassicMode(Context context, bool enabled)
+    {
+        if (LauncherClassicMode.IsEnabled == enabled)
+            return;
+
+        LauncherClassicMode.Set(enabled);
+        if (context is Activity activity)
+            activity.Recreate();
     }
 
     static void ApplyLanguage(Context context, int mode)

@@ -58,6 +58,7 @@ public class LauncherActivity : AppCompatActivity
 
         //ready
         LauncherLanguage.Load();
+        LauncherClassicMode.Load();
         LauncherTheme.Load();
         LauncherOrientation.Apply(this);
         SetupLauncherPage();
