@@ -149,9 +149,7 @@ internal sealed class SettingsPage : LinearLayout
         body.AddView(CreateToggleField(context, "Rewrite Cache", out _smapiRewriteCacheEnabled),
             new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
             { TopMargin = UI.Dp(context, 8) });
-        body.AddView(CreateToggleField(context,
-            LauncherLanguage.T("Quick Hotkey Bar (Keys)", "ปุ่มลัดคีย์บอร์ดในเกม (Keys)"),
-            out _smapiQuickKeysEnabled),
+        body.AddView(CreateToggleField(context, "Quick Hotkey Bar", out _smapiQuickKeysEnabled),
             new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
             { TopMargin = UI.Dp(context, 8) });
 
