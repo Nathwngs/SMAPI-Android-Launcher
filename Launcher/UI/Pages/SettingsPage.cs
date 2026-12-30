@@ -30,6 +30,7 @@ internal sealed class SettingsPage : LinearLayout
     readonly SwitchCompat _smapiAdb;
     readonly SwitchCompat _smapiSkipIntro;
     readonly SwitchCompat _smapiRewriteCacheEnabled;
+    readonly SwitchCompat _smapiQuickKeysEnabled;
     readonly TextView _smapiStatus;
     bool _updatingSmapiToggles;
     int _smapiRefreshToken;
@@ -148,6 +149,11 @@ internal sealed class SettingsPage : LinearLayout
         body.AddView(CreateToggleField(context, "Rewrite Cache", out _smapiRewriteCacheEnabled),
             new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
             { TopMargin = UI.Dp(context, 8) });
+        body.AddView(CreateToggleField(context,
+            LauncherLanguage.T("Quick Hotkey Bar (Keys)", "ปุ่มลัดคีย์บอร์ดในเกม (Keys)"),
+            out _smapiQuickKeysEnabled),
+            new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
+            { TopMargin = UI.Dp(context, 8) });
 
         _smapiStatus = new TextView(context);
         _smapiStatus.SetTextSize(ComplexUnitType.Sp, 13);
@@ -173,6 +179,16 @@ internal sealed class SettingsPage : LinearLayout
                     settings["RewriteCache"] = rewriteCache;
                 }
                 rewriteCache["Enabled"] = value;
+            });
+        _smapiQuickKeysEnabled.CheckedChange += (s, e) => SaveSmapiToggle(_smapiQuickKeysEnabled, e.IsChecked,
+            (settings, value) =>
+            {
+                if (settings["QuickKeys"] is not JObject quickKeys)
+                {
+                    quickKeys = new JObject();
+                    settings["QuickKeys"] = quickKeys;
+                }
+                quickKeys["Enabled"] = value;
             });
 
         RefreshSmapiFields();
@@ -229,6 +245,7 @@ internal sealed class SettingsPage : LinearLayout
             bool adb = false;
             bool skipIntro = false;
             bool rewriteCacheEnabled = true;
+            bool quickKeysEnabled = true;
             string error = null;
             string path = SmapiSettingsPath;
             try
@@ -241,6 +258,8 @@ internal sealed class SettingsPage : LinearLayout
                 skipIntro = settings.Value<bool?>("SkipIntro") ?? false;
                 var rewriteCache = settings["RewriteCache"] as JObject;
                 rewriteCacheEnabled = rewriteCache?.Value<bool?>("Enabled") ?? true;
+                var quickKeys = settings["QuickKeys"] as JObject;
+                quickKeysEnabled = quickKeys?.Value<bool?>("Enabled") ?? true;
                 available = true;
             }
             catch (Exception ex)
@@ -263,6 +282,7 @@ internal sealed class SettingsPage : LinearLayout
                     _smapiAdb.Checked = available && adb;
                     _smapiSkipIntro.Checked = available && skipIntro;
                     _smapiRewriteCacheEnabled.Checked = available && rewriteCacheEnabled;
+                    _smapiQuickKeysEnabled.Checked = available && quickKeysEnabled;
                 }
                 finally
                 {
@@ -273,10 +293,12 @@ internal sealed class SettingsPage : LinearLayout
                 _smapiAdb.Enabled = available;
                 _smapiSkipIntro.Enabled = available;
                 _smapiRewriteCacheEnabled.Enabled = available;
+                _smapiQuickKeysEnabled.Enabled = available;
                 _smapiNoMods.Alpha = available ? 1f : 0.4f;
                 _smapiAdb.Alpha = available ? 1f : 0.4f;
                 _smapiSkipIntro.Alpha = available ? 1f : 0.4f;
                 _smapiRewriteCacheEnabled.Alpha = available ? 1f : 0.4f;
+                _smapiQuickKeysEnabled.Alpha = available ? 1f : 0.4f;
 
                 _smapiStatus.Text = error ?? "";
                 _smapiStatus.Visibility = available ? ViewStates.Gone : ViewStates.Visible;

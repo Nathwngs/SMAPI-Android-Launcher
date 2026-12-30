@@ -88,7 +88,7 @@ no PC, no reinstalling the game.
 | ↩️ | **Classic mode** | One toggle in Settings disables all extra pre-launch analyzers, update badges, and crash banners so the launcher behaves like the stock upstream UI without uninstalling. |
 | ⬇️ | **SMAPI manager** | Check, download and Install / Reinstall / Uninstall SMAPI without touching your game. The zip is validated by content (Android SMAPI build, 4.5.2.3+) and your `settings.json` is kept when updating. |
 | 🔄 | **Launcher updates** | Built-in checker shows the latest launcher release and opens the download page when an update is available. |
-| ⚙️ | **SMAPI settings** | Toggle **Disable All Mods** (NoMods), **ADB Integration**, **Skip Intro** and **Rewrite Cache** directly from Settings, with an unavailable notice if `settings.json` is missing. |
+| ⚙️ | **SMAPI settings** | Toggle **Disable All Mods** (NoMods), **ADB Integration**, **Skip Intro**, **Rewrite Cache**, and **Quick Hotkey Bar (Keys)** directly from Settings, with an unavailable notice if `settings.json` is missing. |
 | 🎨 | **Themes & layout** | Dark and Christmas themes, plus launcher screen orientation (Auto / Portrait / Landscape). |
 | 📌 | **Play Game shortcut** | Adds a home-screen shortcut that opens the launcher and starts the game right away. |
 | 📊 | **Status panel** | Launcher, game and SMAPI versions, git commit, build code, build date and install state at a glance. |
