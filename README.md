@@ -11,7 +11,7 @@
 [![License](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](LICENSE)
 [![Discord](https://img.shields.io/badge/Discord-SMAPI%20Thailand-5865f2?style=flat-square&logo=discord&logoColor=white)](https://discord.gg/cHPWYe2RYb)
 
-<a href="https://github.com/NRTnarathip/SMAPI-Android-Launcher/releases/latest">
+<a href="https://github.com/Nathwngs/SMAPI-Android-Launcher/releases/latest">
   <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20Download%20APK-latest%20release-2ea44f?style=for-the-badge" alt="Download APK" height="44">
 </a>
 
@@ -90,7 +90,7 @@ no PC, no reinstalling the game.
 
 ## Install
 
-1. Download the latest APK from the [Releases page](https://github.com/NRTnarathip/SMAPI-Android-Launcher/releases/latest).
+1. Download the latest APK from the [Releases page](https://github.com/Nathwngs/SMAPI-Android-Launcher/releases/latest).
 2. Install it, then open **SMAPI Launcher**.
 3. On the **SMAPI** card tap **Check Update** → **Download** if a newer SMAPI is available, then **Install** and pick the downloaded SMAPI Android zip (the launcher validates it for you).
 4. Tap **Play Game**.

@@ -11,7 +11,7 @@ namespace Launcher.UI;
 
 public class GameInfoCard : InfoCard
 {
-    const string Owner = "NRTnarathip";
+    const string Owner = "Nathwngs";
     const string Repo = "SMAPI-Android-Launcher";
     const string ReleasesUrl = "https://github.com/" + Owner + "/" + Repo + "/releases/latest";
 
