@@ -44,7 +44,7 @@ internal sealed class ModManagerPage : LinearLayout
     private readonly TextView _emptyHint;
     private readonly TextView _sortButton;
     private readonly TextView _installButton;
-    private readonly ImageButton _updateCheckButton;
+    private readonly TextView _updateCheckButton;
     private readonly LinearLayout _noModsBanner;
     private readonly LinearLayout _healthBanner;
     private readonly TextView _healthBannerTitle;
@@ -357,20 +357,28 @@ internal sealed class ModManagerPage : LinearLayout
         _list.PostDelayed(() => BlinkStep(position, step + 1), 166);
     }
 
-    private ImageButton CreateUpdateCheckButton(Context context)
+    private TextView CreateUpdateCheckButton(Context context)
     {
-        var button = new ImageButton(context);
-        button.SetImageResource(Resource.Drawable.ic_refresh);
-        button.SetColorFilter(LauncherTheme.Parse(LauncherTheme.HeaderTextHex));
-        button.Background = UI.CreateRippleDrawable(
-            context, LauncherTheme.HeaderPillHex, 20);
-        button.ContentDescription = "Check mod updates";
+        var button = new TextView(context)
+        {
+            Text = LauncherLanguage.T("Updates", "อัปเดต"),
+            Gravity = GravityFlags.Center,
+            Clickable = true,
+            Focusable = true
+        };
+        button.SetTextSize(ComplexUnitType.Sp, 12);
+        button.SetTextColor(LauncherTheme.Parse(LauncherTheme.HeaderTextHex));
+        button.SetTypeface(LauncherTheme.TitleTypeface, TypefaceStyle.Normal);
         button.SetPadding(
-            UI.Dp(context, 9), UI.Dp(context, 9),
-            UI.Dp(context, 9), UI.Dp(context, 9));
-        int size = UI.Dp(context, 38);
-        button.LayoutParameters = new LinearLayout.LayoutParams(size, size)
-        { RightMargin = UI.Dp(context, 8) };
+            UI.Dp(context, 10), UI.Dp(context, 9),
+            UI.Dp(context, 10), UI.Dp(context, 9));
+        button.Background = UI.CreateRippleDrawable(
+            context, LauncherTheme.HeaderPillHex, LauncherTheme.ChipRadiusDp);
+        button.ContentDescription = LauncherLanguage.T("Check mod updates", "เช็กอัปเดตม็อด");
+        button.LayoutParameters = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WrapContent,
+            ViewGroup.LayoutParams.WrapContent)
+        { RightMargin = UI.Dp(context, 6) };
         button.Click += (s, e) => CheckModUpdates();
         return button;
     }
@@ -1027,9 +1035,14 @@ internal sealed class ModManagerPage : LinearLayout
 
         if (_mods.Count == 0)
         {
-            Toast.MakeText(_context, "No mods installed to check.", ToastLength.Short)?.Show();
+            Toast.MakeText(_context,
+                LauncherLanguage.T("No mods installed to check.", "ยังไม่มีม็อดสำหรับเช็กอัปเดต"),
+                ToastLength.Short)?.Show();
             return;
         }
+
+        // สแกนปัญหา dependency/conflict ใหม่พร้อมกันด้วย เผื่อไฟล์เพิ่งถูกแก้
+        RunHealthAnalysis();
 
         _checkingUpdates = true;
         _updateCheckButton.Enabled = false;
@@ -1065,7 +1078,9 @@ internal sealed class ModManagerPage : LinearLayout
 
                 if (!string.IsNullOrEmpty(report.ErrorMessage) && report.Items.Count == 0)
                 {
-                    Toast.MakeText(_context, "Update check failed: " + report.ErrorMessage, ToastLength.Long)?.Show();
+                    Toast.MakeText(_context,
+                        LauncherLanguage.T("Update check failed: ", "เช็กอัปเดตม็อดไม่สำเร็จ: ") + report.ErrorMessage,
+                        ToastLength.Long)?.Show();
                     return;
                 }
 
@@ -1089,12 +1104,30 @@ internal sealed class ModManagerPage : LinearLayout
         {
             _updatesBanner.Visibility = ViewStates.Gone;
             _adapter.NotifyDataSetChanged();
-            Toast.MakeText(
-                _context,
-                LauncherLanguage.T(
-                    $"All {report.CheckedModCount} mods are up to date!",
-                    $"ม็อดทั้ง {report.CheckedModCount} ตัวเป็นเวอร์ชันล่าสุดแล้ว!"),
-                ToastLength.Short)?.Show();
+
+            int matched = report.MatchedModCount;
+            int localErrors = _healthReport?.ErrorCount ?? 0;
+            string message;
+            if (localErrors > 0)
+            {
+                message = LauncherLanguage.T(
+                    $"No mod updates ({matched} checked) · {localErrors} mod error(s) found",
+                    $"ไม่พบอัปเดตม็อด (ตรวจ {matched} ตัว) · ยังพบม็อด Error {localErrors} รายการ");
+            }
+            else if (report.UnmatchedModCount > 0)
+            {
+                message = LauncherLanguage.T(
+                    $"All {matched} tracked mod(s) are up to date ({report.UnmatchedModCount} local/unknown skipped)",
+                    $"ม็อดที่เช็กได้ {matched} ตัวเป็นเวอร์ชันล่าสุดแล้ว (ข้าม {report.UnmatchedModCount} ตัวที่ไม่พบข้อมูล)");
+            }
+            else
+            {
+                message = LauncherLanguage.T(
+                    $"All {matched} mods are up to date!",
+                    $"ม็อดทั้ง {matched} ตัวเป็นเวอร์ชันล่าสุดแล้ว!");
+            }
+
+            Toast.MakeText(_context, message, ToastLength.Long)?.Show();
             return;
         }
 

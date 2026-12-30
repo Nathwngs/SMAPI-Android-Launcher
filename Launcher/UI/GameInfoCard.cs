@@ -3,7 +3,6 @@ using Android.Graphics.Drawables;
 using Android.Util;
 using Android.Views;
 using Android.Widget;
-using Octokit;
 using System;
 using Xamarin.Essentials;
 
@@ -67,12 +66,14 @@ public class GameInfoCard : InfoCard
         UpdateCheckVisibility();
         if (Connectivity.NetworkAccess == NetworkAccess.Internet)
         {
-            if (_sessionChecked && _sessionLatestVersion != null)
+            if (_sessionChecked)
             {
-                _latestVersion.Text = _sessionLatestVersion.ToString();
-                SetState(_sessionLatestVersion > CurrentVersion ? UpdateState.CanUpdate : UpdateState.Latest);
+                _latestVersion.Text = _sessionLatestVersion?.ToString() ?? "-";
+                SetState(_sessionLatestVersion != null && _sessionLatestVersion > CurrentVersion
+                    ? UpdateState.CanUpdate
+                    : UpdateState.Latest);
             }
-            else if (!_sessionChecked)
+            else
             {
                 OnClickCheck(null, null);
             }
@@ -116,13 +117,21 @@ public class GameInfoCard : InfoCard
         SetState(UpdateState.Checking);
         try
         {
-            var github = new GitHubClient(new ProductHeaderValue("SMAPI-Android-Launcher"));
-            var release = await github.Repository.Release.GetLatest(Owner, Repo);
-            var latest = SMAPIInstaller.ParseVersion(release.TagName);
+            var (latest, noReleasePublished) = await SMAPIInstaller.FetchLatestGitHubReleaseAsync(Owner, Repo);
+            if (noReleasePublished)
+            {
+                _sessionChecked = true;
+                _sessionLatestVersion = null;
+                _latestVersion.Text = "-";
+                SetState(UpdateState.Latest);
+                return;
+            }
             if (latest == null)
             {
                 SetState(UpdateState.Idle);
-                Toast.MakeText(Context, "Failed to check update", ToastLength.Short)?.Show();
+                Toast.MakeText(Context,
+                    LauncherLanguage.T("Failed to check update", "เช็กอัปเดตไม่สำเร็จ"),
+                    ToastLength.Short)?.Show();
                 return;
             }
 
@@ -135,7 +144,9 @@ public class GameInfoCard : InfoCard
         {
             Console.WriteLine("Check launcher update failed: " + ex);
             SetState(UpdateState.Idle);
-            Toast.MakeText(Context, "Failed to check update", ToastLength.Short)?.Show();
+            Toast.MakeText(Context,
+                LauncherLanguage.T("Failed to check update", "เช็กอัปเดตไม่สำเร็จ"),
+                ToastLength.Short)?.Show();
         }
     }
 

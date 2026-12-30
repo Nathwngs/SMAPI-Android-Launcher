@@ -31,11 +31,13 @@ public sealed record ModUpdateInfo(
 public sealed record ModUpdateReport(
     IReadOnlyList<ModUpdateInfo> Items,
     int CheckedModCount,
-    string? ErrorMessage = null)
+    string? ErrorMessage = null,
+    int MatchedModCount = 0)
 {
     public int UpdateCount => Items.Count(i => i.HasUpdate);
     public int IncompatibleCount => Items.Count(i => i.CompatibilityLevel == ModCompatibilityLevel.Incompatible);
     public int AttentionCount => Items.Count(i => i.CompatibilityLevel == ModCompatibilityLevel.NeedsAttention);
+    public int UnmatchedModCount => Math.Max(0, CheckedModCount - MatchedModCount);
 }
 
 /// <summary>
@@ -55,7 +57,7 @@ public static class ModUpdateChecker
         {
             Timeout = TimeSpan.FromSeconds(15)
         };
-        client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("SMAPI-Android-Launcher", "2.4.0"));
+        client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("SMAPI-Android-Launcher", "2.4.1"));
         client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
         return client;
     }
@@ -77,6 +79,7 @@ public static class ModUpdateChecker
 
         HttpClient client = httpClient ?? SharedHttp;
         var allItems = new List<ModUpdateInfo>();
+        int matchedTotal = 0;
 
         try
         {
@@ -96,20 +99,23 @@ public static class ModUpdateChecker
                     return new ModUpdateReport(
                         allItems,
                         checkable.Count,
-                        $"SMAPI API returned HTTP {(int)response.StatusCode}.");
+                        $"SMAPI API returned HTTP {(int)response.StatusCode}.",
+                        matchedTotal);
                 }
 
                 string json = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-                allItems.AddRange(ParseResponseJson(json, chunk));
+                var (chunkItems, chunkMatched) = ParseResponseJsonWithStats(json, chunk);
+                allItems.AddRange(chunkItems);
+                matchedTotal += chunkMatched;
             }
         }
         catch (OperationCanceledException)
         {
-            return new ModUpdateReport(allItems, checkable.Count, "Update check timed out.");
+            return new ModUpdateReport(allItems, checkable.Count, "Update check timed out.", matchedTotal);
         }
         catch (Exception ex)
         {
-            return new ModUpdateReport(allItems, checkable.Count, ex.Message);
+            return new ModUpdateReport(allItems, checkable.Count, ex.Message, matchedTotal);
         }
 
         allItems.Sort((a, b) =>
@@ -121,7 +127,7 @@ public static class ModUpdateChecker
             return string.Compare(a.ModName, b.ModName, StringComparison.OrdinalIgnoreCase);
         });
 
-        return new ModUpdateReport(allItems, checkable.Count);
+        return new ModUpdateReport(allItems, checkable.Count, null, matchedTotal);
     }
 
     public static string BuildRequestJson(
@@ -168,11 +174,17 @@ public static class ModUpdateChecker
 
     public static List<ModUpdateInfo> ParseResponseJson(
         string responseJson,
+        IReadOnlyList<ModDescriptor> requestedMods) =>
+        ParseResponseJsonWithStats(responseJson, requestedMods).Items;
+
+    public static (List<ModUpdateInfo> Items, int MatchedCount) ParseResponseJsonWithStats(
+        string responseJson,
         IReadOnlyList<ModDescriptor> requestedMods)
     {
         var results = new List<ModUpdateInfo>();
+        int matchedCount = 0;
         if (string.IsNullOrWhiteSpace(responseJson))
-            return results;
+            return (results, 0);
 
         var byId = new Dictionary<string, List<ModDescriptor>>(StringComparer.OrdinalIgnoreCase);
         foreach (ModDescriptor mod in requestedMods)
@@ -189,7 +201,7 @@ public static class ModUpdateChecker
 
         using JsonDocument doc = JsonDocument.Parse(responseJson);
         if (doc.RootElement.ValueKind != JsonValueKind.Array)
-            return results;
+            return (results, 0);
 
         foreach (JsonElement entry in doc.RootElement.EnumerateArray())
         {
@@ -202,9 +214,11 @@ public static class ModUpdateChecker
 
             string? latestVersion = null;
             string? downloadUrl = null;
+            bool hasUpdateObj = false;
             if (ManifestScanner.TryGetProperty(entry, "suggestedUpdate", out JsonElement updEl)
                 && updEl.ValueKind == JsonValueKind.Object)
             {
+                hasUpdateObj = true;
                 latestVersion = ManifestScanner.GetString(updEl, "version");
                 downloadUrl = ManifestScanner.GetString(updEl, "url");
             }
@@ -213,18 +227,27 @@ public static class ModUpdateChecker
             string? compatSummary = null;
             string? brokeIn = null;
             string? fallbackUrl = null;
+            bool hasKnownMeta = false;
 
             if (ManifestScanner.TryGetProperty(entry, "metadata", out JsonElement metaEl)
                 && metaEl.ValueKind == JsonValueKind.Object)
             {
-                compatStatus = ManifestScanner.GetString(metaEl, "compatibilityStatus") ?? "Unknown";
+                string? rawStatus = ManifestScanner.GetString(metaEl, "compatibilityStatus");
+                compatStatus = rawStatus ?? "Unknown";
                 compatSummary = ManifestScanner.GetString(metaEl, "compatibilitySummary");
                 brokeIn = ManifestScanner.GetString(metaEl, "brokeIn");
 
                 fallbackUrl = ExtractUrl(metaEl, "unofficial")
                     ?? ExtractUrl(metaEl, "main")
                     ?? ManifestScanner.GetString(metaEl, "customUrl");
+
+                hasKnownMeta = !string.IsNullOrWhiteSpace(fallbackUrl)
+                    || (!string.IsNullOrWhiteSpace(rawStatus)
+                        && !string.Equals(rawStatus, "Unknown", StringComparison.OrdinalIgnoreCase));
             }
+
+            if (hasUpdateObj || hasKnownMeta)
+                matchedCount += localMods.Count;
 
             ModCompatibilityLevel level = ClassifyCompatibility(compatStatus);
             string? resolvedUrl = !string.IsNullOrWhiteSpace(downloadUrl) ? downloadUrl : fallbackUrl;
@@ -248,7 +271,7 @@ public static class ModUpdateChecker
             }
         }
 
-        return results;
+        return (results, matchedCount);
     }
 
     private static string? ExtractUrl(JsonElement parent, string propertyName)

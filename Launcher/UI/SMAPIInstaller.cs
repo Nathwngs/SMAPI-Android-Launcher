@@ -1,4 +1,3 @@
-using Octokit;
 using Launcher.Tool;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -21,9 +20,11 @@ internal static class SMAPIInstaller
     public const string GitOwner = "NRTnarathip";
     public const string SMAPIGitRepoName = "SMAPI-Android";
     public const string SMAPIGitRepoUrl = $"https://github.com/{GitOwner}/{SMAPIInstaller.SMAPIGitRepoName}";
+    public const string LauncherGitOwner = "Nathwngs";
     public const string LauncherGitRepoName = "SMAPI-Android-Launcher";
-    public const string LauncherGithubRepoUrl = $"https://github.com/{GitOwner}/{SMAPIInstaller.LauncherGitRepoName}";
+    public const string LauncherGithubRepoUrl = $"https://github.com/{LauncherGitOwner}/{SMAPIInstaller.LauncherGitRepoName}";
     public const string NexusModsUrl = "https://nexusmods.com/stardewvalley/mods/44436";
+    static readonly HttpClient ReleaseRedirectHttp = CreateReleaseRedirectHttp();
     static readonly object MetadataSync = new();
     static string _metadataStamp;
     static string _cachedCommitHash = "";
@@ -189,18 +190,58 @@ internal static class SMAPIInstaller
         return buildType == "Debug" ? $"{versionText}-Debug" : versionText;
     }
 
-    public async static Task<Version?> AsyncGetGitLatestVersion()
+    static HttpClient CreateReleaseRedirectHttp()
+    {
+        var handler = new HttpClientHandler { AllowAutoRedirect = false };
+        var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(12) };
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("SMAPI-Android-Launcher/2.4.1");
+        return client;
+    }
+
+    /// <summary>
+    /// ดึงเวอร์ชันล่าสุดจาก redirect ของ github.com/{owner}/{repo}/releases/latest
+    /// เพื่อไม่ติด rate limit 60 req/hr ของ api.github.com บนเน็ตมือถือ/NAT
+    /// </summary>
+    public static async Task<(Version Version, bool NoReleasePublished)> FetchLatestGitHubReleaseAsync(
+        string owner, string repo)
+    {
+        string url = $"https://github.com/{owner}/{repo}/releases/latest";
+        using var request = new HttpRequestMessage(HttpMethod.Head, url);
+        using var response = await ReleaseRedirectHttp.SendAsync(request).ConfigureAwait(false);
+        int code = (int)response.StatusCode;
+
+        if (code == 404)
+            return (null, true);
+
+        if (code >= 300 && code < 400 && response.Headers.Location != null)
+        {
+            string location = response.Headers.Location.ToString();
+            const string tagMarker = "/releases/tag/";
+            int tagIdx = location.IndexOf(tagMarker, StringComparison.OrdinalIgnoreCase);
+            if (tagIdx >= 0)
+            {
+                string tag = Uri.UnescapeDataString(location.Substring(tagIdx + tagMarker.Length));
+                return (ParseVersion(tag), false);
+            }
+
+            if (location.TrimEnd('/').EndsWith("/releases", StringComparison.OrdinalIgnoreCase))
+                return (null, true);
+        }
+
+        throw new HttpRequestException($"Unexpected response HTTP {code} from {url}");
+    }
+
+    public async static Task<Version> AsyncGetGitLatestVersion()
     {
         try
         {
-            var github = new GitHubClient(new ProductHeaderValue("SMAPI-Android-Launcher"));
-            var release = await github.Repository.Release.GetLatest(
-                SMAPIInstaller.GitOwner, SMAPIInstaller.SMAPIGitRepoName);
-
-            return ParseVersion(release.TagName);
+            var (version, _) = await FetchLatestGitHubReleaseAsync(
+                SMAPIInstaller.GitOwner, SMAPIInstaller.SMAPIGitRepoName).ConfigureAwait(false);
+            return version;
         }
-        catch
+        catch (Exception ex)
         {
+            Console.WriteLine("Fetch SMAPI latest version failed: " + ex.Message);
         }
         return null;
     }

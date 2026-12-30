@@ -387,6 +387,8 @@ Run("ModUpdateChecker parses suggestedUpdate and compatibility statuses", () =>
             "1.22.0", new ModVersion(1, 22, 0), null, null, null, null, "PyTK.dll", null, [], true, null, ["Nexus:1726"]),
         new("Mods/UpToDate", "Mods/UpToDate/manifest.json", "Author.UpToDate", "UpToDate",
             "3.0.0", new ModVersion(3, 0, 0), null, null, null, null, null, null, [], true, null, ["Nexus:9999"]),
+        new("Mods/LocalOnly", "Mods/LocalOnly/manifest.json", "Local.TestMod", "Local Test",
+            "1.0.0", new ModVersion(1, 0, 0), null, null, null, null, null, null, [], true, null, []),
     };
 
     string requestJson = ModUpdateChecker.BuildRequestJson(mods, new ModVersion(4, 5, 2), new ModVersion(1, 6, 15));
@@ -414,12 +416,18 @@ Run("ModUpdateChecker parses suggestedUpdate and compatibility statuses", () =>
         "id": "Author.UpToDate",
         "suggestedUpdate": null,
         "metadata": { "compatibilityStatus": "Ok" }
+      },
+      {
+        "id": "Local.TestMod",
+        "suggestedUpdate": null,
+        "metadata": null
       }
     ]
     """;
 
-    var parsed = ModUpdateChecker.ParseResponseJson(fakeResponse, mods);
+    var (parsed, matchedCount) = ModUpdateChecker.ParseResponseJsonWithStats(fakeResponse, mods);
     Assert(parsed.Count == 2, $"Expected 2 actionable items, got {parsed.Count}");
+    Assert(matchedCount == 3, $"Expected 3 matched mods (excluding Local.TestMod), got {matchedCount}");
     var cp = parsed.Single(p => p.UniqueId == "Pathoschild.ContentPatcher");
     Assert(cp.HasUpdate && cp.LatestVersion == "2.9.1" && cp.DownloadUrl!.Contains("1915"), "CP update parsed");
     var pytk = parsed.Single(p => p.UniqueId == "Platonymous.Toolkit");

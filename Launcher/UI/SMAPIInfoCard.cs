@@ -4,7 +4,6 @@ using Android.Graphics.Drawables;
 using Android.Util;
 using Android.Views;
 using Android.Widget;
-using Octokit;
 using System;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
@@ -174,10 +173,14 @@ public class SMAPIInfoCard : InfoCard
         SetUpdateState(UpdateState.Checking);
         try
         {
-            var latestVersion = await SMAPIInstaller.AsyncGetGitLatestVersion();
+            var (latestVersion, _) = await SMAPIInstaller.FetchLatestGitHubReleaseAsync(
+                SMAPIInstaller.GitOwner, SMAPIInstaller.SMAPIGitRepoName);
             if (latestVersion == null)
             {
                 SetUpdateState(UpdateState.Idle);
+                Toast.MakeText(Context,
+                    LauncherLanguage.T("Failed to check update", "เช็กอัปเดตไม่สำเร็จ"),
+                    ToastLength.Short)?.Show();
                 return;
             }
             _sessionChecked = true;
@@ -191,7 +194,9 @@ public class SMAPIInfoCard : InfoCard
         {
             Console.WriteLine("Check SMAPI update failed: " + ex);
             SetUpdateState(UpdateState.Idle);
-            Toast.MakeText(Context, "Failed to check update", ToastLength.Short)?.Show();
+            Toast.MakeText(Context,
+                LauncherLanguage.T("Failed to check update", "เช็กอัปเดตไม่สำเร็จ"),
+                ToastLength.Short)?.Show();
         }
     }
 
