@@ -34,6 +34,9 @@ internal sealed class ModManagerPage : LinearLayout
 
     private enum SortMode { Date, Name, Size }
 
+    private static ModUpdateReport _sessionUpdateReport;
+    private static bool _sessionAutoUpdateChecked;
+
     private readonly Context _context;
     private readonly List<ModInfo> _mods = new();
     private readonly List<ModInfo> _visibleMods = new(); // ผลหลังกรองด้วยคำค้น (ยังไม่แบ่งหน้า)
@@ -778,8 +781,6 @@ internal sealed class ModManagerPage : LinearLayout
 
                 _mods.Clear();
                 _mods.AddRange(mods);
-                _updateReport = null;
-                _updatesBanner.Visibility = ViewStates.Gone;
 
                 _noModsEnabled = noMods;
                 _noModsBanner.Visibility = noMods ? ViewStates.Visible : ViewStates.Gone;
@@ -791,6 +792,8 @@ internal sealed class ModManagerPage : LinearLayout
                 RestoreScroll(savedPage, savedPosition, savedOffset);
                 Console.WriteLine($"Refresh Mods done: {_mods.Count} mods in {elapsed} ms");
                 RunHealthAnalysis();
+                ReapplyCachedUpdateReport();
+                TryAutoCheckModUpdates();
                 RecomputeModSizes(token);
                 ApplyPendingScroll();
                 OnModsLoaded?.Invoke();
@@ -1028,21 +1031,72 @@ internal sealed class ModManagerPage : LinearLayout
         RunHealthAnalysis();
     }
 
-    void CheckModUpdates()
+    void TryAutoCheckModUpdates()
+    {
+        if (_sessionAutoUpdateChecked || LauncherClassicMode.IsEnabled || _mods.Count == 0)
+            return;
+        if (Connectivity.NetworkAccess != NetworkAccess.Internet)
+            return;
+
+        _sessionAutoUpdateChecked = true;
+        CheckModUpdates(userInitiated: false);
+    }
+
+    /// <summary>นำผลเช็กอัปเดตล่าสุดของ session มาแสดงกลับหลังสลับแท็บ (ตัดรายการที่ถูกลบหรืออัปเดตเวอร์ชันแล้วออก)</summary>
+    void ReapplyCachedUpdateReport()
+    {
+        if (LauncherClassicMode.IsEnabled || _sessionUpdateReport is null || _mods.Count == 0)
+        {
+            _updateReport = null;
+            _updatesBanner.Visibility = ViewStates.Gone;
+            return;
+        }
+
+        var byPath = new Dictionary<string, ModInfo>(StringComparer.OrdinalIgnoreCase);
+        foreach (var mod in _mods)
+            byPath[mod.ModFolderPath] = mod;
+
+        var validItems = new List<ModUpdateInfo>();
+        foreach (var item in _sessionUpdateReport.Items)
+        {
+            if (!byPath.TryGetValue(item.ModFolderPath, out var currentMod))
+                continue;
+
+            string currentVer = currentMod.BuildDescriptor().VersionText ?? "";
+            string cachedVer = item.InstalledVersion ?? "";
+            if (!string.Equals(currentVer, cachedVer, StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            validItems.Add(item);
+        }
+
+        var filtered = new ModUpdateReport(
+            validItems,
+            _sessionUpdateReport.CheckedModCount,
+            null,
+            _sessionUpdateReport.MatchedModCount);
+        ApplyUpdateReport(filtered, openDialogIfAny: false, showNoUpdateToast: false);
+    }
+
+    void CheckModUpdates(bool userInitiated = true)
     {
         if (_checkingUpdates)
             return;
 
         if (_mods.Count == 0)
         {
-            Toast.MakeText(_context,
-                LauncherLanguage.T("No mods installed to check.", "ยังไม่มีม็อดสำหรับเช็กอัปเดต"),
-                ToastLength.Short)?.Show();
+            if (userInitiated)
+            {
+                Toast.MakeText(_context,
+                    LauncherLanguage.T("No mods installed to check.", "ยังไม่มีม็อดสำหรับเช็กอัปเดต"),
+                    ToastLength.Short)?.Show();
+            }
             return;
         }
 
         // สแกนปัญหา dependency/conflict ใหม่พร้อมกันด้วย เผื่อไฟล์เพิ่งถูกแก้
-        RunHealthAnalysis();
+        if (userInitiated)
+            RunHealthAnalysis();
 
         _checkingUpdates = true;
         _updateCheckButton.Enabled = false;
@@ -1053,12 +1107,15 @@ internal sealed class ModManagerPage : LinearLayout
         foreach (var mod in _mods)
             descriptors.Add(mod.BuildDescriptor());
 
-        Toast.MakeText(
-            _context,
-            LauncherLanguage.T(
-                $"Checking updates for {descriptors.Count} mod(s)...",
-                $"กำลังเช็กอัปเดต {descriptors.Count} ม็อด..."),
-            ToastLength.Short)?.Show();
+        if (userInitiated)
+        {
+            Toast.MakeText(
+                _context,
+                LauncherLanguage.T(
+                    $"Checking updates for {descriptors.Count} mod(s)...",
+                    $"กำลังเช็กอัปเดต {descriptors.Count} ม็อด..."),
+                ToastLength.Short)?.Show();
+        }
 
         Task.Run(async () =>
         {
@@ -1078,18 +1135,22 @@ internal sealed class ModManagerPage : LinearLayout
 
                 if (!string.IsNullOrEmpty(report.ErrorMessage) && report.Items.Count == 0)
                 {
-                    Toast.MakeText(_context,
-                        LauncherLanguage.T("Update check failed: ", "เช็กอัปเดตม็อดไม่สำเร็จ: ") + report.ErrorMessage,
-                        ToastLength.Long)?.Show();
+                    if (userInitiated)
+                    {
+                        Toast.MakeText(_context,
+                            LauncherLanguage.T("Update check failed: ", "เช็กอัปเดตม็อดไม่สำเร็จ: ") + report.ErrorMessage,
+                            ToastLength.Long)?.Show();
+                    }
                     return;
                 }
 
-                ApplyUpdateReport(report, openDialogIfAny: true);
+                _sessionUpdateReport = report;
+                ApplyUpdateReport(report, openDialogIfAny: userInitiated, showNoUpdateToast: userInitiated);
             });
         });
     }
 
-    void ApplyUpdateReport(ModUpdateReport report, bool openDialogIfAny)
+    void ApplyUpdateReport(ModUpdateReport report, bool openDialogIfAny, bool showNoUpdateToast = true)
     {
         _updateReport = report;
 
@@ -1104,6 +1165,9 @@ internal sealed class ModManagerPage : LinearLayout
         {
             _updatesBanner.Visibility = ViewStates.Gone;
             _adapter.NotifyDataSetChanged();
+
+            if (!showNoUpdateToast)
+                return;
 
             int matched = report.MatchedModCount;
             int localErrors = _healthReport?.ErrorCount ?? 0;
